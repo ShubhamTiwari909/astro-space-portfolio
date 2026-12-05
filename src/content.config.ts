@@ -32,6 +32,7 @@ const projects = defineCollection({
 		status: STATUS,
 		year: z.number().int(),
 		liveUrl: z.url(),
+		linkKind: z.literal('documentation').optional(),
 		featured: z.boolean().default(false),
 		order: z.number().int(),
 		repoUrl: z.url().optional(),

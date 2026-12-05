@@ -165,7 +165,7 @@ Use **"14× faster page delivery"** as the headline metric — it is stronger an
 
 ## Catalogued Worlds (Projects) — C2, C3, C4 resolved
 
-**No screenshots.** Every project uses the theme's procedural gradient visual (§10.2 / §10.6 of the plan). **No detailed case studies** — cards carry the full record and link straight to the live site.
+The Projects slider shows screenshots where available and uses procedural artwork as a fallback. Each card carries the project record and links to its live site or documentation.
 
 ### SHB-1b — Zentauri UI *(featured)*
 
@@ -194,9 +194,9 @@ Use **"14× faster page delivery"** as the headline metric — it is stronger an
 ### SHB-3b — DataCanvas
 
 - **One-liner:** A local-first PostgreSQL schema explorer with an interactive relationship map.
-- **Description:** Explore PostgreSQL tables and their relationships on an interactive canvas. DataCanvas checks schema health, compares snapshots to detect drift, and generates migration and rollback SQL for review.
+- **Description:** DataCanvas runs locally and maps PostgreSQL tables and their relationships on an interactive canvas. It checks schema health, finds paths between tables, and compares snapshots to detect drift across environments. Developers can export schema diagrams and generate migration and rollback SQL for review before making database changes.
 - **Stack:** Next.js · React · TypeScript · Node.js · PostgreSQL
-- **Status:** LIVE · **Year:** 2026
+- **Status:** Published · **Year:** 2026
 - **Documentation:** https://pg-visualizer-docs.vercel.app/
 
 ### SHB-4b — Portfolio v1 *(replaces "Static Websites")*

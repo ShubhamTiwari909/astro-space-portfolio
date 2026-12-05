@@ -50,14 +50,19 @@ const screenshots = import.meta.glob<ImageMetadata>(
 								data-analytics="world_link_click"
 								data-analytics-slug={project.slug}
 							>
-								Open live
+								{project.linkKind === 'documentation' ? 'Read documentation' : 'Open live'}
 							</Button>
 						</div>
 					</div>
 					<div class="project-preview" data-preview>
 						<div class="preview-surface">
 							{screenshot ? (
-								<Image src={screenshot} alt={`Screenshot of ${project.name}`} />
+								<Image
+									src={screenshot}
+									alt={`Screenshot of ${project.name}`}
+									widths={[360, 480, 640, 840]}
+									sizes="(min-width: 80rem) 34rem, (min-width: 48rem) 42vw, calc(100vw - 4rem)"
+								/>
 							) : (
 								<WorldSphere slug={project.slug} size="lg" />
 							)}
@@ -96,10 +101,10 @@ const screenshots = import.meta.glob<ImageMetadata>(
 			const { signal } = this.#events;
 			const motion = matchMedia('(prefers-reduced-motion: no-preference) and (forced-colors: none)');
 			const previews = spreads.map((spread) => spread.querySelector<HTMLElement>('[data-preview]')!);
-			const images = previews.flatMap((preview) => Array.from(preview.querySelectorAll('img')));
 
 			const showPage = (index: number) => {
 				const oldPage = this.#page;
+				const outgoingSrc = previews[oldPage].querySelector('img')?.currentSrc;
 				this.#page = index;
 				this.#turn?.remove();
 
@@ -119,13 +124,18 @@ const screenshots = import.meta.glob<ImageMetadata>(
 				if (!motion.matches) return;
 
 				const backward = oldPage > index;
-				const image = previews[backward ? index : oldPage].querySelector('img');
 				const leaf = turnTemplate.content.firstElementChild!.cloneNode(true) as HTMLElement;
-				if (image?.currentSrc) {
+				const incomingSrc = previews[index].querySelector('img')?.currentSrc;
+				const faces = [
+					{ selector: '.turn-front', src: backward ? incomingSrc : outgoingSrc },
+					{ selector: '.turn-back', src: backward ? outgoingSrc : undefined },
+				];
+				for (const { selector, src } of faces) {
+					if (!src) continue;
 					const face = new Image();
 					face.alt = '';
-					face.src = image.currentSrc;
-					leaf.querySelector('.turn-front')?.append(face);
+					face.src = src;
+					leaf.querySelector(selector)?.append(face);
 				}
 				leaf.toggleAttribute('data-turn-backward', backward);
 				leaf.addEventListener('animationend', (event) => {
@@ -142,15 +152,6 @@ const screenshots = import.meta.glob<ImageMetadata>(
 				if (this.#page < spreads.length - 1) showPage(this.#page + 1);
 			}, { signal });
 			motion.addEventListener('change', () => this.#turn?.remove(), { signal });
-
-			// Warm the next pages near the viewport so a turn reveals a decoded preview.
-			const preload = new IntersectionObserver(([entry]) => {
-				if (!entry.isIntersecting) return;
-				for (const image of images) image.loading = 'eager';
-				preload.disconnect();
-			}, { rootMargin: '50%' });
-			preload.observe(this);
-			signal.addEventListener('abort', () => preload.disconnect(), { once: true });
 
 			this.setAttribute('data-book-ready', '');
 			showPage(this.#page);
@@ -190,6 +191,10 @@ const screenshots = import.meta.glob<ImageMetadata>(
 			visibility: hidden;
 		}
 
+		.project-spread[data-inactive] .preview-surface > img {
+			display: none;
+		}
+
 		.project-record {
 			display: grid;
 			align-content: space-between;
@@ -211,6 +216,7 @@ const screenshots = import.meta.glob<ImageMetadata>(
 			position: relative;
 			display: grid;
 			height: 100%;
+			aspect-ratio: 4 / 3;
 			place-items: center;
 			overflow: hidden;
 			border-radius: var(--radius-card);
@@ -285,7 +291,7 @@ const screenshots = import.meta.glob<ImageMetadata>(
 			animation: turn-verso var(--duration-slow) var(--ease-ui) both;
 		}
 
-		.turn-front img { width: 100%; border-radius: var(--radius-card); }
+		:is(.turn-front, .turn-back) img { width: 100%; border-radius: var(--radius-card); }
 
 	}
 
