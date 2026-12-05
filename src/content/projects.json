@@ -39,22 +39,23 @@
     "order": 2
   },
   {
-    "id": "gemini-zentauri",
+    "id": "datacanvas",
     "designation": "SHB-3b",
-    "slug": "gemini-zentauri",
-    "name": "Gemini Zentauri",
-    "oneLiner": "AI content and image generation behind a social-feed interface.",
-    "description": "An AI-powered app for generating content and images, wrapped in a social-media-style feed with posting and interaction features.",
+    "slug": "datacanvas",
+    "name": "DataCanvas",
+    "oneLiner": "A local-first PostgreSQL schema explorer with an interactive relationship map.",
+    "description": "DataCanvas runs locally and maps PostgreSQL tables and their relationships on an interactive canvas. It checks schema health, finds paths between tables, and compares snapshots to detect drift across environments. Developers can export schema diagrams and generate migration and rollback SQL for review before making database changes.",
     "stack": [
       "Next.js",
-      "Tailwind CSS",
-      "MongoDB",
+      "React",
+      "TypeScript",
       "Node.js",
-      "Gemini API"
+      "PostgreSQL"
     ],
     "status": "LIVE",
-    "year": 2025,
-    "liveUrl": "https://gemini-ai-agent.vercel.app",
+    "year": 2026,
+    "liveUrl": "https://pg-visualizer-docs.vercel.app/",
+    "linkKind": "documentation",
     "featured": false,
     "order": 3
   },

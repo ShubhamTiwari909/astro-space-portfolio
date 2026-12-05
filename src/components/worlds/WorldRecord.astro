@@ -27,7 +27,7 @@ const { project, headingLevel: Heading = 'h3', featured = false }: Props =
 		>
 			{project.designation}
 		</span>
-		<StatusDot status={project.status} />
+		<StatusDot status={project.status} label={project.linkKind === 'documentation' ? 'Published' : undefined} />
 	</div>
 
 	<Heading class:list={[featured ? 'text-display-m' : 'text-display-s']}>

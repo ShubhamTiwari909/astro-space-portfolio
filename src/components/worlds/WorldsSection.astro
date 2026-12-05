@@ -1,35 +1,319 @@
 ---
-/**
- * Catalogued Worlds — master plan §10.
- *
- * A featured panel plus a 2-up grid. Every card links to a live site; a
- * project without one fails the schema rather than rendering a dead card.
- */
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
 import type { CollectionEntry } from 'astro:content';
-import FeaturedWorld from './FeaturedWorld.astro';
-import WorldCard from './WorldCard.astro';
+import zentauriMobilePreview from '../../assets/images/projects/zentauri-ui-mobile.avif?inline';
+import Button from '../ui/Button.astro';
+import WorldRecord from './WorldRecord.astro';
+import WorldSphere from './WorldSphere.astro';
 
 interface Props {
 	projects: CollectionEntry<'projects'>[];
 }
 
-const { projects }: Props = Astro.props;
-
-const ordered = [...projects].sort((a, b) => a.data.order - b.data.order);
-const featured = ordered.find((p) => p.data.featured);
-const rest = ordered.filter((p) => !p.data.featured);
+const { projects } = Astro.props;
+const ordered = [...projects].sort(
+	(a, b) => Number(b.data.featured) - Number(a.data.featured) || a.data.order - b.data.order,
+);
+const screenshots = import.meta.glob<ImageMetadata>(
+	'../../assets/images/projects/*.webp',
+	{ eager: true, import: 'default' },
+);
 ---
 
-<div class="grid gap-6">
-	{featured && <FeaturedWorld project={featured.data} />}
+<project-book class="block">
+	{ordered.length > 1 && (
+		<div class="book-controls" data-book-controls hidden>
+			<Button as="button" variant="secondary" icon="arrow-right" iconPosition="start" class="book-prev" aria-label="Previous project" data-prev>
+				Previous
+			</Button>
+			<span class="text-data text-ink-low" data-page-count aria-hidden="true"></span>
+			<Button as="button" variant="secondary" icon="arrow-right" aria-label="Next project" data-next>
+				Next
+			</Button>
+			<span role="status" class="sr-only" data-book-status></span>
+		</div>
+	)}
 
-	{
-		rest.length > 0 && (
-			<ul class="m-0 grid list-none gap-6 p-0 lg:grid-cols-2">
-				{rest.map((project) => (
-					<WorldCard project={project.data} />
-				))}
-			</ul>
-		)
+	<div data-spreads class="grid gap-2">
+		{ordered.map(({ data: project }) => {
+			const screenshot = screenshots[`../../assets/images/projects/${project.slug}.webp`];
+			return (
+				<article class="project-spread" data-spread data-project-name={project.name}>
+					<div class="project-record">
+						<WorldRecord project={project} featured={project.featured} />
+						<div class="mt-5">
+							<Button
+								href={project.liveUrl}
+								icon="arrow-up-right"
+								external
+								data-world-slug={project.slug}
+								data-analytics="world_link_click"
+								data-analytics-slug={project.slug}
+							>
+								{project.linkKind === 'documentation' ? 'Read documentation' : 'Open live'}
+							</Button>
+						</div>
+					</div>
+					<div class="project-preview" data-preview>
+						<div class="preview-surface">
+							{screenshot ? (
+								<picture>
+									{project.slug === 'zentauri-ui' && (
+										<source
+											media="(width < 48rem)"
+											type="image/avif"
+											srcset={`${zentauriMobilePreview} 480w`}
+											sizes="calc(100vw - 4rem)"
+										/>
+									)}
+									<Image
+										src={screenshot}
+										alt={`Screenshot of ${project.name}`}
+										widths={[360, 480, 640, 840]}
+										sizes="(min-width: 80rem) 34rem, (min-width: 48rem) 42vw, calc(100vw - 4rem)"
+									/>
+								</picture>
+							) : (
+								<WorldSphere slug={project.slug} size="lg" />
+							)}
+						</div>
+					</div>
+				</article>
+			);
+		})}
+	</div>
+
+	<template data-page-turn>
+		<div class="turn-leaf" aria-hidden="true">
+			<div class="turn-front"></div>
+			<div class="turn-back"></div>
+		</div>
+	</template>
+</project-book>
+
+<script>
+	class ProjectBook extends HTMLElement {
+		#events?: AbortController;
+		#turn?: HTMLElement;
+		#page = 0;
+
+		connectedCallback() {
+			const spreads = Array.from(this.querySelectorAll<HTMLElement>('[data-spread]'));
+			const controls = this.querySelector<HTMLElement>('[data-book-controls]');
+			const previous = this.querySelector<HTMLButtonElement>('[data-prev]');
+			const next = this.querySelector<HTMLButtonElement>('[data-next]');
+			const count = this.querySelector<HTMLElement>('[data-page-count]');
+			const status = this.querySelector<HTMLElement>('[data-book-status]');
+			const turnTemplate = this.querySelector<HTMLTemplateElement>('[data-page-turn]');
+			if (!spreads.length || !turnTemplate) return;
+
+			this.#events = new AbortController();
+			const { signal } = this.#events;
+			const motion = matchMedia('(prefers-reduced-motion: no-preference) and (forced-colors: none)');
+			const previews = spreads.map((spread) => spread.querySelector<HTMLElement>('[data-preview]')!);
+
+			const showPage = (index: number) => {
+				const oldPage = this.#page;
+				const outgoingSrc = previews[oldPage].querySelector('img')?.currentSrc;
+				this.#page = index;
+				this.#turn?.remove();
+
+				for (const [position, spread] of spreads.entries()) {
+					const inactive = position !== index;
+					spread.toggleAttribute('data-inactive', inactive);
+					spread.inert = inactive;
+				}
+
+				previous?.setAttribute('aria-disabled', String(index === 0));
+				next?.setAttribute('aria-disabled', String(index === spreads.length - 1));
+				if (count) count.textContent = `${index + 1} / ${spreads.length}`;
+				if (oldPage === index) return;
+				if (status) {
+					status.textContent = `${spreads[index].dataset.projectName}, project ${index + 1} of ${spreads.length}`;
+				}
+				if (!motion.matches) return;
+
+				const backward = oldPage > index;
+				const leaf = turnTemplate.content.firstElementChild!.cloneNode(true) as HTMLElement;
+				const incomingSrc = previews[index].querySelector('img')?.currentSrc;
+				const faces = [
+					{ selector: '.turn-front', src: backward ? incomingSrc : outgoingSrc },
+					{ selector: '.turn-back', src: backward ? outgoingSrc : undefined },
+				];
+				for (const { selector, src } of faces) {
+					if (!src) continue;
+					const face = new Image();
+					face.alt = '';
+					face.src = src;
+					leaf.querySelector(selector)?.append(face);
+				}
+				leaf.toggleAttribute('data-turn-backward', backward);
+				leaf.addEventListener('animationend', (event) => {
+					if (event.target === leaf) leaf.remove();
+				});
+				previews[index].append(leaf);
+				this.#turn = leaf;
+			};
+
+			previous?.addEventListener('click', () => {
+				if (this.#page > 0) showPage(this.#page - 1);
+			}, { signal });
+			next?.addEventListener('click', () => {
+				if (this.#page < spreads.length - 1) showPage(this.#page + 1);
+			}, { signal });
+			motion.addEventListener('change', () => this.#turn?.remove(), { signal });
+
+			this.setAttribute('data-book-ready', '');
+			showPage(this.#page);
+			if (controls) controls.hidden = false;
+		}
+
+		disconnectedCallback() {
+			this.#events?.abort();
+			this.#turn?.remove();
+		}
 	}
-</div>
+
+	customElements.define('project-book', ProjectBook);
+</script>
+
+<style is:inline>
+	project-book {
+		&[data-book-ready] [data-spreads] {
+			overflow: clip;
+			border-radius: var(--radius-panel);
+		}
+
+		&[data-book-ready] .project-spread {
+			grid-area: 1 / 1;
+		}
+
+		.project-spread {
+			display: grid;
+			min-width: 0;
+			grid-template-columns: minmax(0, 1fr);
+			border: 1px solid var(--color-hairline);
+			border-radius: var(--radius-panel);
+			background: var(--color-surface-0);
+		}
+
+		.project-spread[data-inactive] {
+			visibility: hidden;
+		}
+
+		.project-spread[data-inactive] .preview-surface > picture {
+			display: none;
+		}
+
+		.project-record {
+			display: grid;
+			align-content: space-between;
+			padding: clamp(1rem, 4vw, 2rem);
+		}
+
+		.project-preview {
+			position: relative;
+			min-width: 0;
+			padding: 0.75rem;
+			perspective: 70rem;
+			border-block-start: 1px solid var(--color-hairline);
+			background: var(--color-surface-1);
+			border-end-start-radius: inherit;
+			border-end-end-radius: inherit;
+		}
+
+		.preview-surface {
+			position: relative;
+			display: grid;
+			height: 100%;
+			aspect-ratio: 4 / 3;
+			place-items: center;
+			overflow: hidden;
+			border-radius: var(--radius-card);
+			background: var(--color-surface-0);
+		}
+
+		.preview-surface img {
+			width: 100%;
+			height: auto;
+		}
+
+		.book-controls:not([hidden]) {
+			display: grid;
+			grid-template-columns: 1fr auto 1fr;
+			align-items: center;
+			gap: 0.5rem;
+			margin-bottom: 0.5rem;
+		}
+
+		.book-controls button {
+			min-width: 0;
+			padding-inline: 0.55rem;
+		}
+
+		.book-controls button:first-child { justify-self: start; }
+		.book-controls [data-next] { justify-self: end; }
+		.book-prev svg { transform: rotate(180deg); }
+
+		@media (width >= 48rem) {
+			.project-spread {
+				grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			}
+
+			.project-preview {
+				border-block-start: 0;
+				border-inline-start: 1px solid var(--color-hairline);
+				border-start-end-radius: inherit;
+				border-end-start-radius: 0;
+			}
+		}
+
+		.turn-leaf {
+			position: absolute;
+			inset: 0;
+			z-index: 2;
+			pointer-events: none;
+			transform-style: preserve-3d;
+			transform-origin: left center;
+			animation: turn-leaf var(--duration-slow) var(--ease-ui) both;
+		}
+
+		.turn-leaf[data-turn-backward],
+		.turn-leaf[data-turn-backward] .turn-back {
+			animation-direction: reverse;
+		}
+
+		.turn-front,
+		.turn-back {
+			position: absolute;
+			inset: 0;
+			display: grid;
+			place-items: center;
+			padding: 0.75rem;
+			backface-visibility: hidden;
+			background: var(--color-surface-1);
+		}
+
+		.turn-back {
+			transform: rotateY(180deg);
+			background: linear-gradient(90deg, var(--color-surface-1), var(--color-void));
+			border: 1px solid var(--color-hairline);
+			animation: turn-verso var(--duration-slow) var(--ease-ui) both;
+		}
+
+		:is(.turn-front, .turn-back) img { width: 100%; border-radius: var(--radius-card); }
+
+	}
+
+	@keyframes turn-leaf {
+		from { transform: rotateY(0deg); }
+		to { transform: rotateY(-178deg); }
+	}
+
+	@keyframes turn-verso {
+		0%, 75% { opacity: 1; }
+		100% { opacity: 0; }
+	}
+
+</style>
