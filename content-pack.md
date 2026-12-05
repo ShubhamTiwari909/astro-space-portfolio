@@ -1,7 +1,7 @@
 # Content Pack — DEEP FIELD
 
 **Status:** Phase 0 deliverable. **Authoritative content source** for implementation.
-**Supersedes:** `portfolio-content.md` (kept as the raw extract of the previous site; use it only as an archival record and as the source for project `SHB-3b`).
+**Supersedes:** `portfolio-content.md` (kept as the raw extract of the previous site; use it only as an archival record).
 **Plan:** `space-portfolio-master-plan.md`
 
 All eight content gaps (C1–C8) are resolved. Every field below is final copy — implement it verbatim unless the owner changes it.
@@ -191,13 +191,13 @@ Use **"14× faster page delivery"** as the headline metric — it is stronger an
 - **Status:** LIVE · **Year:** 2025
 - **Live:** https://blazing-blogs-frontend.vercel.app
 
-### SHB-3b — Gemini Zentauri
+### SHB-3b — DataCanvas
 
-- **One-liner:** AI content and image generation behind a social-feed interface.
-- **Description:** An AI-powered app for generating content and images, wrapped in a social-media-style feed with posting and interaction features.
-- **Stack:** Next.js · Tailwind CSS · MongoDB · Node.js · Gemini API
-- **Status:** LIVE · **Year:** 2025
-- **Live:** https://gemini-ai-agent.vercel.app/
+- **One-liner:** A local-first PostgreSQL schema explorer with an interactive relationship map.
+- **Description:** Explore PostgreSQL tables and their relationships on an interactive canvas. DataCanvas checks schema health, compares snapshots to detect drift, and generates migration and rollback SQL for review.
+- **Stack:** Next.js · React · TypeScript · Node.js · PostgreSQL
+- **Status:** LIVE · **Year:** 2026
+- **Documentation:** https://pg-visualizer-docs.vercel.app/
 
 ### SHB-4b — Portfolio v1 *(replaces "Static Websites")*
 
